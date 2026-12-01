@@ -102,6 +102,12 @@ namespace WindingTale.Scenes.GameFieldScene
         /// </summary>
         private bool isQuitting = false;
 
+        /// <summary>True once the battle is on its way out to another scene (QuitToScene).</summary>
+        public bool IsQuitting
+        {
+            get { return isQuitting; }
+        }
+
         /// <summary>
         /// Set for the one phase advance that follows loading a record. The save was taken
         /// at the start of a turn, after the round before it had already ended, so that
@@ -186,6 +192,12 @@ namespace WindingTale.Scenes.GameFieldScene
             }
 
             if (SceneManager.loadedSceneCount > 1)
+            {
+                return;
+            }
+
+            // The settings menu pauses the battle: nothing queued moves on while it is up.
+            if (GameSettingsMenu.IsCapturingInput)
             {
                 return;
             }

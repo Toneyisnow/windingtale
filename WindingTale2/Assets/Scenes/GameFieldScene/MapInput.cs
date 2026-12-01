@@ -11,7 +11,7 @@ namespace WindingTale.Scenes.GameFieldScene
     /// single place.
     ///
     /// The map is blocked automatically while the battle animation scene is loaded on
-    /// top of it. Anything else that should freeze the map (a cutscene, a full-screen
+    /// top of it, and while the settings menu (GameSettingsMenu) is up. Anything else that should freeze the map (a cutscene, a full-screen
     /// overlay) calls <see cref="SetBlocked"/> with a reason of its own and clears it
     /// when done; the map stays blocked while any reason is standing.
     /// </summary>
@@ -24,7 +24,7 @@ namespace WindingTale.Scenes.GameFieldScene
         /// <summary>Whether the map should ignore the player's input right now.</summary>
         public static bool IsBlocked
         {
-            get { return reasons.Count > 0 || IsBattleSceneLoaded(); }
+            get { return reasons.Count > 0 || GameSettingsMenu.IsCapturingInput || IsBattleSceneLoaded(); }
         }
 
         /// <summary>

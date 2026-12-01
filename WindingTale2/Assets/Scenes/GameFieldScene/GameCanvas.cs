@@ -4,6 +4,7 @@ using System.Collections.Generic;
 using Unity.VisualScripting;
 using UnityEngine;
 using UnityEngine.Localization;
+using UnityEngine.SceneManagement;
 using WindingTale.Core.Objects;
 using WindingTale.UI.Dialogs;
 
@@ -28,12 +29,44 @@ namespace WindingTale.Scenes.GameFieldScene
             {
                 gameObject.AddComponent<ShapeInfoPanel>();
             }
+
+            // The settings gear in the top-right corner. 返回首页 leaves the battle the way
+            // the record menu's 退出战场 does (GameMain.OnQuit).
+            settingsMenu = GameSettingsMenu.Create(
+                onReturnToTitle: () =>
+                {
+                    GameMain main = FindFirstObjectByType<GameMain>();
+                    if (main != null)
+                    {
+                        main.OnQuit();
+                    }
+                },
+                canOpen: () =>
+                {
+                    GameMain main = FindFirstObjectByType<GameMain>();
+                    return main != null && !main.IsQuitting && SceneManager.sceneCount == 1;
+                },
+                onAudioChanged: () =>
+                {
+                    // The battlefield's own settings menu may be open behind: redraw its on/off art.
+                    GameMain main = FindFirstObjectByType<GameMain>();
+                    if (main != null && main.gameMap != null)
+                    {
+                        main.gameMap.RefreshMenuOffMarks();
+                    }
+                });
         }
+
+        private GameSettingsMenu settingsMenu = null;
 
         // Update is called once per frame
         void Update()
         {
-
+            // No gear over the fight animation scene, which is loaded on top of the field.
+            if (settingsMenu != null && !settingsMenu.IsOpen)
+            {
+                settingsMenu.SetGearVisible(SceneManager.sceneCount == 1);
+            }
         }
 
         /// <summary>

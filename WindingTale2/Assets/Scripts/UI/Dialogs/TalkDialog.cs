@@ -133,6 +133,12 @@ public class TalkDialog : MonoBehaviour
     // Update is called once per frame
     void Update()
     {
+        // The settings menu has the keys (and the game is paused) while it is up.
+        if (GameSettingsMenu.IsCapturingInput)
+        {
+            return;
+        }
+
         // Show-only dialogs auto-dismiss after AutoCloseSeconds of no input, once the
         // line has fully displayed. Confirm dialogs always wait for the player.
         if (textFinished && !needConfirm)

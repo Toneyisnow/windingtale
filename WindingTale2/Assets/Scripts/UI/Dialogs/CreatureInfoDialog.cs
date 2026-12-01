@@ -177,7 +177,7 @@ namespace WindingTale.UI.Dialogs
         // Update is called once per frame
         void Update()
         {
-            if (isClosing)
+            if (isClosing || GameSettingsMenu.IsCapturingInput)
             {
                 return;
             }

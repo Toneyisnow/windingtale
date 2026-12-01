@@ -245,6 +245,7 @@ public class VillageScene : MonoBehaviour
         SetupCursor();
         infoBar = VillageInfoBar.Create();
         VillageTitleBar.Create(record.ChapterId);
+        GameSettingsMenu.Create(() => StartCoroutine(ReturnToTitleRoutine()), CanOpenSettingsMenu);
 
         if (returnInfo != null && returnInfo.Spots != null && returnInfo.Spots.Count > 0)
         {
@@ -581,7 +582,7 @@ public class VillageScene : MonoBehaviour
     private void HandleInput()
     {
         if (spots == null || spots.Count == 0 || transitioning || confirmDialog != null
-            || fader == null || fader.IsFading)
+            || fader == null || fader.IsFading || GameSettingsMenu.IsCapturingInput)
         {
             return;
         }
@@ -790,6 +791,39 @@ public class VillageScene : MonoBehaviour
         BackgroundMusic.GetOrCreate().StopMusic();
 
         SceneManager.LoadScene("GameFieldScene", LoadSceneMode.Single);
+    }
+
+    /// <summary>
+    /// The settings menu's 返回首页: the village fades to black as it does on the way to a
+    /// battle, the music stops, and the title screen is loaded on that black.
+    /// </summary>
+    private IEnumerator ReturnToTitleRoutine()
+    {
+        transitioning = true;
+
+        if (fader == null)
+        {
+            fader = ScreenFader.Create(0.0f);
+        }
+
+        fader.FadeTo(1.0f, shopTransitionDuration);
+        while (fader.IsFading)
+        {
+            yield return null;
+        }
+
+        BackgroundMusic.GetOrCreate().StopMusic();
+
+        SceneManager.LoadScene("TitleScene", LoadSceneMode.Single);
+    }
+
+    /// <summary>
+    /// The settings gear opens its menu only while the village is taking input: fully faded
+    /// in, no question up, not on its way into a shop or a battle.
+    /// </summary>
+    private bool CanOpenSettingsMenu()
+    {
+        return !transitioning && confirmDialog == null && fader != null && !fader.IsFading;
     }
 
     /// <summary>

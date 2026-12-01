@@ -164,7 +164,8 @@ namespace WindingTale.Scenes.GameFieldScene
             root.anchorMin = corner;
             root.anchorMax = corner;
             root.pivot = corner;
-            root.anchoredPosition = new Vector2(right ? -Margin : Margin, -Margin);
+            // On the right it stands clear of the settings gear in the very corner.
+            root.anchoredPosition = new Vector2(right ? -(Margin + GameSettingsMenu.CornerWidth) : Margin, -Margin);
         }
 
         /// <summary>

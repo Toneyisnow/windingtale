@@ -181,7 +181,7 @@ namespace WindingTale.Scenes.GameFieldScene
                 return;
             }
 
-            if (Input.anyKeyDown && Time.frameCount != openedFrame)
+            if (Input.anyKeyDown && Time.frameCount != openedFrame && !GameSettingsMenu.IsCapturingInput)
             {
                 SoundEffects.Play(SoundEffect.DialogConfirm);
 
