@@ -8,15 +8,15 @@
  "Hint": "",
  "Music": "Shop_Church_HD_Final",
  "Hero": {
-  "DefinitionId": 1,
+  "DefinitionId": 3,
   "X": 14,
   "Y": 15,
   "Facing": "Up"
  },
  "Creatures": [
   {
-   "Id": 3,
-   "DefinitionId": 3,
+   "Id": 1,
+   "DefinitionId": 1,
    "X": 17,
    "Y": 13,
    "Facing": "Down"

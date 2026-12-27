@@ -226,6 +226,7 @@
     <Compile Include="Assets\Scripts\Core\Algorithms\MagicAreaFinder.cs" />
     <Compile Include="Assets\Scripts\Core\Common\StringUtils.cs" />
     <Compile Include="Assets\MapObjects\GameMap\ObstaclesLayer.cs" />
+    <Compile Include="Assets\Scenes\Shared\GameSettingsMenu.cs" />
     <Compile Include="Assets\Scenes\GameFreeFieldScene\FreeFieldWalker.cs" />
     <Compile Include="Assets\Scripts\Chapters\Chapter27.cs" />
     <Compile Include="Assets\Scenes\GameFieldScene\ActionStates\MenuSettingsState.cs" />

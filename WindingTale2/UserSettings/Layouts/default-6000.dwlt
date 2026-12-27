@@ -1687,7 +1687,7 @@ MonoBehaviour:
   m_AudioPlay: 0
   m_DebugDrawModesUseInteractiveLightBakingData: 0
   m_Position:
-    m_Target: {x: -7.2599754, y: 24.058332, z: 41.4216}
+    m_Target: {x: 10.027426, y: 24.202284, z: 145.95164}
     speed: 2
     m_Value: {x: -7.2599754, y: 24.058332, z: 41.4216}
   m_RenderMode: 0
@@ -1735,11 +1735,11 @@ MonoBehaviour:
     m_GridAxis: 1
     m_gridOpacity: 0.5
   m_Rotation:
-    m_Target: {x: -0.0070234067, y: 0.9469875, z: -0.32055986, w: -0.020730287}
+    m_Target: {x: 0.045551527, y: -0.039542295, z: -0.0017987835, w: -0.9981903}
     speed: 2
     m_Value: {x: -0.0070234067, y: 0.94698745, z: -0.32055986, w: -0.020730287}
   m_Size:
-    m_Target: 0.4331036
+    m_Target: 80.39614
     speed: 2
     m_Value: 0.4331036
   m_Ortho:
@@ -1953,20 +1953,20 @@ MonoBehaviour:
       m_Data: 776228
     m_ExpandedIDs:
     - m_Data: 0
-    - m_Data: 95858
-    - m_Data: 95860
-    - m_Data: 95862
-    - m_Data: 95864
-    - m_Data: 95866
-    - m_Data: 95868
-    - m_Data: 95870
-    - m_Data: 95872
-    - m_Data: 95874
-    - m_Data: 95876
-    - m_Data: 95878
-    - m_Data: 95880
-    - m_Data: 95882
-    - m_Data: 95884
+    - m_Data: 96306
+    - m_Data: 96308
+    - m_Data: 96310
+    - m_Data: 96312
+    - m_Data: 96314
+    - m_Data: 96316
+    - m_Data: 96318
+    - m_Data: 96320
+    - m_Data: 96322
+    - m_Data: 96324
+    - m_Data: 96326
+    - m_Data: 96328
+    - m_Data: 96330
+    - m_Data: 96332
     m_RenameOverlay:
       m_UserAcceptedRename: 0
       m_Name: 
@@ -1999,20 +1999,20 @@ MonoBehaviour:
       m_Data: 0
     m_ExpandedIDs:
     - m_Data: 0
-    - m_Data: 95858
-    - m_Data: 95860
-    - m_Data: 95862
-    - m_Data: 95864
-    - m_Data: 95866
-    - m_Data: 95868
-    - m_Data: 95870
-    - m_Data: 95872
-    - m_Data: 95874
-    - m_Data: 95876
-    - m_Data: 95878
-    - m_Data: 95880
-    - m_Data: 95882
-    - m_Data: 95884
+    - m_Data: 96306
+    - m_Data: 96308
+    - m_Data: 96310
+    - m_Data: 96312
+    - m_Data: 96314
+    - m_Data: 96316
+    - m_Data: 96318
+    - m_Data: 96320
+    - m_Data: 96322
+    - m_Data: 96324
+    - m_Data: 96326
+    - m_Data: 96328
+    - m_Data: 96330
+    - m_Data: 96332
     m_RenameOverlay:
       m_UserAcceptedRename: 0
       m_Name: 

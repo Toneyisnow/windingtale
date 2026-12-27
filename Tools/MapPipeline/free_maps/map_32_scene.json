@@ -183,11 +183,11 @@
       "Id": 1
     },
     {
-      "_what": "the line two tiles in front of the king and queen",
+      "_what": "the line four tiles in front of the king and queen",
       "Trigger": "Step",
       "Once": true,
       "Rows": [
-        4
+        6
       ],
       "Conversations": [
         2

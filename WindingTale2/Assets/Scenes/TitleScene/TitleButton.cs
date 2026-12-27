@@ -79,8 +79,12 @@ public class TitleButton : MonoBehaviour, IPointerEnterHandler, IPointerExitHand
 
     private System.Collections.IEnumerator PressAndRelease()
     {
-        StartCoroutine(ChangeColor(clickColor));
+        Coroutine pressColor = StartCoroutine(ChangeColor(clickColor));
         yield return ScaleTo(originalScale * clickScaleFactor);
+
+        // The colour takes longer to arrive than the scale: left running, it would pull
+        // against the change back below every frame, and the button would stay a dull mix.
+        StopCoroutine(pressColor);
         StartCoroutine(ChangeColor(originalColor));
         yield return ScaleTo(originalScale);
     }
