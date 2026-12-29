@@ -11,6 +11,7 @@ using WindingTale.Core.Objects;
 using WindingTale.MapObjects.CreatureIcon;
 using WindingTale.Scenes.GameFieldScene;
 using WindingTale.UI.Audio;
+using WindingTale.UI.Utils;
 
 public class TalkDialog : MonoBehaviour
 {
@@ -343,14 +344,7 @@ public class TalkDialog : MonoBehaviour
         this.displayPosition = position;
         bool up = position == GameCanvas.DialogPosition.Top;
 
-        // Move the whole dialog: Top stays at screen center (Y=0), Bottom drops to Y=-200.
-        RectTransform selfRt = GetComponent<RectTransform>();
-        if (selfRt != null)
-        {
-            Vector2 selfPos = selfRt.anchoredPosition;
-            selfPos.y = up ? 0f : -200f;
-            selfRt.anchoredPosition = selfPos;
-        }
+        ApplyScreenScale();
 
         //                                   Up      Down
         SetAnchoredX(datoObj,             up ? 280f : -280f);
@@ -371,6 +365,48 @@ public class TalkDialog : MonoBehaviour
                 scale.x = Mathf.Abs(scale.x) * (up ? 1f : -1f);
                 datoRt.localScale = scale;
             }
+        }
+    }
+
+    // The scale the owner gave the dialog (the ending scene draws it at 0.9), read before the
+    // first line is laid out; the resolution's own scale goes on top of it.
+    private Vector3 ownScale = Vector3.one;
+    private bool ownScaleCaptured = false;
+
+    /// <summary>
+    /// Places the whole dialog -- Top at the screen centre (Y=0), Bottom at Y=-200 -- and, at
+    /// 1080p, draws it smaller (BattleDialogScale), shrinking towards the screen edge it sits
+    /// at so it does not drift into the middle.
+    /// </summary>
+    private void ApplyScreenScale()
+    {
+        RectTransform selfRt = GetComponent<RectTransform>();
+        RectTransform canvasRt = selfRt != null ? selfRt.parent as RectTransform : null;
+        if (canvasRt == null)
+        {
+            return;
+        }
+
+        if (!ownScaleCaptured)
+        {
+            ownScale = selfRt.localScale;
+            ownScaleCaptured = true;
+        }
+
+        bool up = displayPosition == GameCanvas.DialogPosition.Top;
+        float scale = BattleDialogScale.Current;
+        float edge = canvasRt.rect.height * (up ? 0.5f : -0.5f);
+
+        selfRt.localScale = ownScale * scale;
+        SetAnchoredY(selfRt, edge + ((up ? 0f : -200f) - edge) * scale);
+    }
+
+    // The resolution can be switched (GameSettingsMenu) while a line is up.
+    void LateUpdate()
+    {
+        if (ownScaleCaptured)
+        {
+            ApplyScreenScale();
         }
     }
 

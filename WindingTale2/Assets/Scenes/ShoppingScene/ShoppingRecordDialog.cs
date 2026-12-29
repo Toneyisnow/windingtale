@@ -82,6 +82,12 @@ public class ShoppingRecordDialog : MonoBehaviour
     private RectTransform indicatorRect = null;
     private float alphaElapsed = 0f;
 
+    // The button outside the rows that Tab moves the cursor to, its own cursor band, and
+    // whether the cursor is there now. Null / false unless SetSideButton was called.
+    private Button sideButton = null;
+    private Image sideIndicatorImage = null;
+    private bool sideButtonFocused = false;
+
     // Whether an empty slot can be confirmed. True for saving (an empty slot is a fresh
     // slot to write into); false for the load pickers, where confirming an empty slot does
     // nothing and leaves the dialog up. Set from Init.
@@ -236,8 +242,67 @@ public class ShoppingRecordDialog : MonoBehaviour
         rowIcons = new RowIcon[RowsPerPage * 2];
     }
 
+    /// <summary>
+    /// Gives the picker a button outside its rows that the cursor can stand on
+    /// (QuickVillageScene's "进入游戏"): Tab moves the cursor from the rows to the button and
+    /// back. While it is there the row band is hidden, a band of the same look pulses over the
+    /// button, Up / Down do nothing and Space / Enter press the button. Call after Init;
+    /// <paramref name="focused"/> starts the cursor on the button.
+    /// </summary>
+    public void SetSideButton(Button button, bool focused = false)
+    {
+        sideButton = button;
+        if (sideButton == null)
+        {
+            return;
+        }
+
+        GameObject band = new GameObject("SelectIndicator", typeof(RectTransform));
+        RectTransform rect = band.GetComponent<RectTransform>();
+        rect.SetParent(sideButton.transform, false);
+        rect.anchorMin = Vector2.zero;
+        rect.anchorMax = Vector2.one;
+        rect.offsetMin = Vector2.zero;
+        rect.offsetMax = Vector2.zero;
+
+        // Under the button's label, and never in the way of a click on the button.
+        rect.SetAsFirstSibling();
+        sideIndicatorImage = band.AddComponent<Image>();
+        sideIndicatorImage.raycastTarget = false;
+        if (indicatorImage != null)
+        {
+            sideIndicatorImage.sprite = indicatorImage.sprite;
+            sideIndicatorImage.color = indicatorImage.color;
+        }
+
+        SetSideButtonFocused(focused);
+    }
+
+    /// <summary>Puts the cursor on the side button, or back on the row it left.</summary>
+    private void SetSideButtonFocused(bool focused)
+    {
+        sideButtonFocused = focused;
+
+        if (Indicator != null)
+        {
+            Indicator.SetActive(!focused);
+        }
+        sideIndicatorImage.gameObject.SetActive(focused);
+
+        // Start the pulse at its brightest, so the cursor is seen to arrive.
+        alphaElapsed = 0f;
+        AnimateIndicatorAlpha();
+    }
+
     void OnEnable()
     {
+        // Shown again after a question over it: the key that answered that question must not
+        // press the side button (or confirm a row) in the same frame.
+        if (sideButton != null)
+        {
+            firstFrame = true;
+        }
+
         if (rowIconRoot != null)
         {
             rowIconRoot.gameObject.SetActive(true);
@@ -432,6 +497,16 @@ public class ShoppingRecordDialog : MonoBehaviour
             // Swallow the frame Init ran on; act on the next one.
             firstFrame = false;
         }
+        else if (sideButton != null && Input.GetKeyDown(KeyCode.Tab)
+            && !Input.GetKey(KeyCode.LeftAlt) && !Input.GetKey(KeyCode.RightAlt))
+        {
+            SetSideButtonFocused(!sideButtonFocused);
+            SoundEffects.Play(SoundEffect.DialogCursorMove);
+        }
+        else if (sideButtonFocused)
+        {
+            UpdateSideButton();
+        }
         else if (Input.GetKeyDown(KeyCode.UpArrow))
         {
             MoveSelectionWithSound(-1, wrap: true);
@@ -465,6 +540,22 @@ public class ShoppingRecordDialog : MonoBehaviour
 
         PositionIndicator();
         AnimateIndicatorAlpha();
+    }
+
+    /// <summary>The keys while the cursor is on the side button: press it, or back out.</summary>
+    private void UpdateSideButton()
+    {
+        if (Input.GetKeyDown(KeyCode.Space)
+            || Input.GetKeyDown(KeyCode.Return)
+            || Input.GetKeyDown(KeyCode.KeypadEnter))
+        {
+            // The button's own click handler plays the confirm sound.
+            sideButton.onClick.Invoke();
+        }
+        else if (Input.GetKeyDown(KeyCode.Escape) || Input.GetKeyDown(KeyCode.Backspace))
+        {
+            Cancel();
+        }
     }
 
     /// <summary>
@@ -746,7 +837,8 @@ public class ShoppingRecordDialog : MonoBehaviour
     /// </summary>
     private void AnimateIndicatorAlpha()
     {
-        if (indicatorImage == null)
+        Image band = sideButtonFocused ? sideIndicatorImage : indicatorImage;
+        if (band == null)
         {
             return;
         }
@@ -756,9 +848,9 @@ public class ShoppingRecordDialog : MonoBehaviour
         float period = IndicatorFadePeriod > 0.01f ? IndicatorFadePeriod : 2f;
         float t = 0.5f + 0.5f * Mathf.Cos(2f * Mathf.PI * alphaElapsed / period);
 
-        Color color = indicatorImage.color;
+        Color color = band.color;
         color.a = Mathf.Lerp(IndicatorAlphaMin, IndicatorAlpha, t);
-        indicatorImage.color = color;
+        band.color = color;
     }
 
     // A dynamic font asset over the Chinese source font, built on first use and shared by

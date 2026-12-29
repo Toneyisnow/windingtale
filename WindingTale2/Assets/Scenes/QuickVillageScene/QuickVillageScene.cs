@@ -17,8 +17,9 @@ using WindingTale.UI.Utils;
 ///
 /// Above the picker, on the left, a "保存游戏" line says what it is for; on the right an
 /// "进入游戏" button asks "确定要进入战场吗？" (the village exit's question) and a Yes goes on
-/// to the battlefield. Esc on the picker asks the same question, so the keyboard has a way
-/// out too.
+/// to the battlefield. Tab moves the cursor between the slots and that button, and Esc asks
+/// the same question from either. Entered by loading a save, the cursor starts on the button
+/// (there is nothing new to save); entered from a won battle, on the slots.
 ///
 /// Saving runs as at the bar: an empty slot is written straight away and "记录存储完毕！"
 /// shown; an occupied one asks "是否要覆盖存档？" first -- Yes writes it, No goes back to the
@@ -57,6 +58,19 @@ public class QuickVillageScene : MonoBehaviour
     public static string VillageSceneNameFor(int chapterId)
     {
         return HasNoShops(chapterId) ? SceneName : "VillageScene";
+    }
+
+    /// <summary>GlobalVariables key: set when this scene is entered by loading a save.</summary>
+    private const string LoadedFromSaveVariableName = "QuickVillageLoadedFromSave";
+
+    /// <summary>
+    /// VillageSceneNameFor, for a party just read from a save: also leaves word for this
+    /// scene, when it is the one entered, to start its cursor on "进入游戏".
+    /// </summary>
+    public static string VillageSceneNameForLoad(int chapterId)
+    {
+        GlobalVariables.Set(LoadedFromSaveVariableName, HasNoShops(chapterId));
+        return VillageSceneNameFor(chapterId);
     }
 
     /// <summary>The save slot picker -- the bar's and the title's ShoppingRecordDialog prefab.</summary>
@@ -103,6 +117,12 @@ public class QuickVillageScene : MonoBehaviour
 
     private ScreenFader fader = null;
 
+    /// <summary>
+    /// Whether the picker next opened starts with its cursor on "进入游戏": the first one after
+    /// a load. One opened afresh after a save starts on the slots.
+    /// </summary>
+    private bool startOnEnterGame = false;
+
     /// <summary>The slot picker while it is up, or null.</summary>
     private GameObject recordDialog = null;
 
@@ -124,6 +144,8 @@ public class QuickVillageScene : MonoBehaviour
             Debug.LogWarning("No game record to enter the quick village with; using an empty one.");
             Record = new GameRecord() { ChapterId = 23, Friends = new List<CreatureMapRecord>() };
         }
+
+        startOnEnterGame = GlobalVariables.Take<bool>(LoadedFromSaveVariableName);
 
         // A load from the bar may have left the village's "back from the shop" marker behind;
         // it belongs to no village now.
@@ -184,7 +206,9 @@ public class QuickVillageScene : MonoBehaviour
 
         // Saving may pick an empty slot -- a fresh slot to write into.
         dialog.Init(OnRecordSlotSelected, allowEmpty: true);
-        BuildHeader(dialogObject);
+        Button enterGameButton = BuildHeader(dialogObject);
+        dialog.SetSideButton(enterGameButton, startOnEnterGame);
+        startOnEnterGame = false;
     }
 
     private void CloseRecordDialog()
@@ -392,15 +416,15 @@ public class QuickVillageScene : MonoBehaviour
     /// Hangs the "保存游戏" line off the top-left corner of the picker's frame and the
     /// "进入游戏" button off its top-right corner, both just above it. They are children of
     /// the frame, so they follow it wherever the canvas scaler puts it, and come and go with
-    /// the picker.
+    /// the picker. Returns the button, or null when there is no frame to hang it on.
     /// </summary>
-    private void BuildHeader(GameObject dialogObject)
+    private Button BuildHeader(GameObject dialogObject)
     {
         RectTransform frame = FindFrame(dialogObject);
         if (frame == null)
         {
             Debug.LogWarning("Record dialog has no Background frame to hang the header on.");
-            return;
+            return null;
         }
 
         TMP_FontAsset font = ShoppingRecordDialog.GetRecordFont();
@@ -452,6 +476,8 @@ public class QuickVillageScene : MonoBehaviour
         labelText.raycastTarget = false;
 
         titleText.raycastTarget = false;
+
+        return buttonComponent;
     }
 
     /// <summary>The picker's frame: the "Background" image under its canvas.</summary>

@@ -901,9 +901,13 @@ namespace WindingTale.UI.Dialogs
             float canvasWidth = canvasRect != null ? canvasRect.rect.width : Screen.width;
             float canvasHeight = canvasRect != null ? canvasRect.rect.height : Screen.height;
 
+            // The offset is in the dialog's own units: drawn smaller (GameCanvas at 1080p),
+            // it takes more of them to cross the canvas.
+            float shrink = Mathf.Clamp(this.transform.localScale.x, 0.01f, 1f);
+
             return new Vector2(
-                direction.x * (canvasWidth / 2f + rect.rect.width),
-                direction.y * (canvasHeight / 2f + rect.rect.height)
+                direction.x * (canvasWidth / 2f / shrink + rect.rect.width),
+                direction.y * (canvasHeight / 2f / shrink + rect.rect.height)
             );
         }
 

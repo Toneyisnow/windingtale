@@ -68,6 +68,14 @@ namespace WindingTale.Scenes.GameFieldScene
                 return;
             }
 
+            // Tab: the mini map. Not on Alt+Tab, which is on its way to another window.
+            if (Input.GetKeyDown(KeyCode.Tab) && !Input.GetKey(KeyCode.LeftAlt) && !Input.GetKey(KeyCode.RightAlt))
+            {
+                heldDirection = null;
+                MiniMapPanel.Show(gameMain.gameMap.Map);
+                return;
+            }
+
             HandleDirectionKeys();
             HandleConfirmAndCancelKeys();
         }

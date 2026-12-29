@@ -93,11 +93,12 @@ public class BoughtItemAnimationDialog : MonoBehaviour
         Canvas canvas = gameObject.AddComponent<Canvas>();
         canvas.renderMode = RenderMode.ScreenSpaceOverlay;
         canvas.sortingOrder = 1000; // over the picker and the shop picture beneath it
-        // Same 1.5x as the shop's prefab dialogs (their CanvasScaler scale factor), so the
-        // icon and the text grow with them.
+        // Same scaler as the shop's prefab dialogs (1.5x at 720p, growing with the screen
+        // height), so the icon and the text grow with them.
         CanvasScaler scaler = gameObject.AddComponent<CanvasScaler>();
-        scaler.uiScaleMode = CanvasScaler.ScaleMode.ConstantPixelSize;
-        scaler.scaleFactor = 1.5f;
+        scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
+        scaler.referenceResolution = new Vector2(1280f, 720f) / 1.5f;
+        scaler.matchWidthOrHeight = 1f;
         gameObject.AddComponent<GraphicRaycaster>();
 
         CreateBackdrop(transform);

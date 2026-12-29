@@ -205,6 +205,41 @@ namespace WindingTale.Scenes.GameFieldScene
             HandleMarchCancelKey();
 
             activityQueue.Update();
+
+            if (autoSavePending && activityQueue.IsIdle)
+            {
+                autoSavePending = false;
+                AutoSave();
+            }
+        }
+
+        /// <summary>
+        /// Set as the player's turn opens. The save waits until the queue has run dry, so that
+        /// whatever the turn's events still had to play (walk-ins, talk) is in the record.
+        /// </summary>
+        private bool autoSavePending = false;
+
+        /// <summary>
+        /// 自动存盘: writes the battlefield save slot at the start of the player's turn, under
+        /// the same rule as the record menu's Save (FDMap.CanSaveGame) -- so not on the turn a
+        /// load has just landed on. A failed write must not take the battle down with it.
+        /// </summary>
+        private void AutoSave()
+        {
+            if (!UserSettingsManager.Current.IsAutoSaveOn || isQuitting || victoryReached
+                || !gameMap.Map.CanSaveGame())
+            {
+                return;
+            }
+
+            try
+            {
+                SaveGame();
+            }
+            catch (Exception e)
+            {
+                Debug.LogWarning("Auto save failed: " + e.Message);
+            }
         }
 
         #region Game Cycles
@@ -1715,6 +1750,8 @@ namespace WindingTale.Scenes.GameFieldScene
                 Creature c = gameMap.GetCreature(creature);
                 c.ResetTurnState();
             });
+
+            autoSavePending = true;
 
             // Show the Player turn dialog
             this.PushActivity((game) =>

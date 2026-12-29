@@ -5,6 +5,7 @@ using WindingTale.Core.Common;
 using WindingTale.Core.Map;
 using WindingTale.Core.Objects;
 using WindingTale.UI.Audio;
+using WindingTale.UI.Utils;
 
 namespace WindingTale.Scenes.GameFieldScene
 {
@@ -93,7 +94,6 @@ namespace WindingTale.Scenes.GameFieldScene
             box.anchorMin = new Vector2(0.5f, 0.5f);
             box.anchorMax = new Vector2(0.5f, 0.5f);
             box.pivot = new Vector2(0.5f, 0.5f);
-            box.anchoredPosition = new Vector2(0f, -DropFromCentre);
             box.sizeDelta = new Vector2(BitmapWidth * PixelScale, BitmapHeight * PixelScale);
 
             Image background = boxObject.GetComponent<Image>();
@@ -110,7 +110,7 @@ namespace WindingTale.Scenes.GameFieldScene
             titlePlate.anchorMin = new Vector2(0.5f, 0.5f);
             titlePlate.anchorMax = new Vector2(0.5f, 0.5f);
             titlePlate.pivot = new Vector2(0.5f, 0f);
-            titlePlate.anchoredPosition = new Vector2(0f, BitmapHeight * PixelScale / 2f + TitleGap - DropFromCentre);
+            ApplyScreenScale();
 
             // MAP . nn   TURN . nn
             AddText(font, map.ChapterId.ToString(), 67, 3, 16, 12, NumberFontSize, TextAlignmentOptions.Left);
@@ -129,6 +129,22 @@ namespace WindingTale.Scenes.GameFieldScene
 
             // $ nnnn
             AddText(font, map.TotalMoney.ToString(), 66, 156, 48, 10, NumberFontSize, TextAlignmentOptions.Left);
+        }
+
+        /// <summary>
+        /// Draws the box and its title plate smaller at 1080p, together, about the middle of
+        /// the screen (BattleDialogScale).
+        /// </summary>
+        private void ApplyScreenScale()
+        {
+            float scale = BattleDialogScale.Current;
+
+            box.localScale = Vector3.one * scale;
+            box.anchoredPosition = new Vector2(0f, -DropFromCentre) * scale;
+
+            titlePlate.localScale = Vector3.one * scale;
+            titlePlate.anchoredPosition =
+                new Vector2(0f, BitmapHeight * PixelScale / 2f + TitleGap - DropFromCentre) * scale;
         }
 
         /// <summary>
@@ -197,6 +213,12 @@ namespace WindingTale.Scenes.GameFieldScene
                     titlePlate.gameObject.SetActive(false);
                 }
             }
+        }
+
+        void LateUpdate()
+        {
+            // The resolution can be switched while the box is up.
+            ApplyScreenScale();
         }
 
         void OnDestroy()

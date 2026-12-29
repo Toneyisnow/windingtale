@@ -755,10 +755,12 @@ public class ShoppingCreaturesDialog : MonoBehaviour
             return;
         }
 
-        // The panel canvas is drawn at its CanvasScaler's scale factor (1.5 in the shop), grown
-        // about the screen centre. The world-space grid follows the same way: its centre is
-        // pushed out from the screen centre by that factor and the whole grid (icons, names,
-        // highlight) is scaled by it, so cells stay lined up with the scaled frame.
+        // The panel canvas is drawn at a multiple of its 720-line design size, grown about the
+        // screen centre. The world-space grid follows the same way: its centre is pushed out
+        // from the screen centre by that factor and the whole grid (icons, names, highlight) is
+        // scaled by it, so cells stay lined up with the scaled frame. The screen's own height
+        // does not enter into it: the canvas (matched to the height) and the camera's view both
+        // grow with it alike.
         float panelScale = GetPanelScale();
         Vector2 center = new Vector2(0.5f, 0.5f) + (GridViewportCenter - new Vector2(0.5f, 0.5f)) * panelScale;
 
@@ -808,11 +810,17 @@ public class ShoppingCreaturesDialog : MonoBehaviour
         PositionIndicator();
     }
 
-    /// <summary>The scale factor of this dialog's panel canvas (its CanvasScaler), 1 when it has none.</summary>
+    /// <summary>The screen height the panel canvas and the grid were laid out against.</summary>
+    private const float DesignScreenHeight = 720f;
+
+    /// <summary>
+    /// How many times its design size this dialog's panel canvas is drawn at on a 720-line
+    /// screen, from its CanvasScaler's reference height; 1 when it has none.
+    /// </summary>
     private float GetPanelScale()
     {
         CanvasScaler scaler = GetComponentInChildren<CanvasScaler>(true);
-        return scaler != null && scaler.scaleFactor > 0f ? scaler.scaleFactor : 1f;
+        return scaler != null && scaler.referenceResolution.y > 0f ? DesignScreenHeight / scaler.referenceResolution.y : 1f;
     }
 
     /// <summary>The fixed local position of cell <paramref name="index"/> in the 3 x 3 grid.</summary>

@@ -113,8 +113,10 @@
     <Compile Include="Assets\Scenes\GameFreeFieldScene\GameFreeFieldScene.cs" />
     <Compile Include="Assets\Scripts\UI\Common\TaggedButton.cs" />
     <Compile Include="Assets\Scripts\Core\Definitions\Items\DefendItemDefinition.cs" />
+    <Compile Include="Assets\Scenes\TitleScene\TitleCloseButton.cs" />
     <Compile Include="Assets\FightObjects\FightBody.cs" />
     <Compile Include="Assets\TextMesh Pro\Examples &amp; Extras\Scripts\TMP_DigitValidator.cs" />
+    <Compile Include="Assets\Scenes\GameFieldScene\MiniMapPanel.cs" />
     <Compile Include="Assets\TextMesh Pro\Examples &amp; Extras\Scripts\TMP_FrameRateCounter.cs" />
     <Compile Include="Assets\Scenes\VillageScene\VillageScene.cs" />
     <Compile Include="Assets\Scripts\Core\Definitions\ShapeDefinition.cs" />
@@ -234,6 +236,7 @@
     <Compile Include="Assets\Scripts\Core\Common\FDRandom.cs" />
     <Compile Include="Assets\MapObjects\GameMap\ObstacleAnchor.cs" />
     <Compile Include="Assets\Scenes\GameFieldScene\CreatureBarPanel.cs" />
+    <Compile Include="Assets\Scripts\UI\Utils\BattleDialogScale.cs" />
     <Compile Include="Assets\Scripts\Chapters\Chapter2.cs" />
     <Compile Include="Assets\Scripts\Core\Definitions\StringsDefinition.cs" />
     <Compile Include="Assets\Scenes\GameFieldScene\Activities\SlideCursorActivity.cs" />
@@ -320,6 +323,7 @@
     <Compile Include="Assets\Scripts\AI\Delegates\AIMarchDelegate.cs" />
     <Compile Include="Assets\Scripts\Core\Common\DirectedPosition.cs" />
     <Compile Include="Assets\Scenes\GameBattleScene\BattleBarInfo.cs" />
+    <Compile Include="Assets\Scenes\Shared\ResolutionToggle.cs" />
     <Compile Include="Assets\Scenes\GameFieldScene\IGameActions.cs" />
     <Compile Include="Assets\Scenes\Shared\ScreenFader.cs" />
     <Compile Include="Assets\Scenes\GameFieldScene\Activities\DurationActivity.cs" />

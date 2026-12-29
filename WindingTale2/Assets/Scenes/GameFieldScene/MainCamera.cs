@@ -12,6 +12,16 @@ public class MainCamera : MonoBehaviour
     public float maxHeight = 48f; // ��߸߶ȣ�45�Ƚǣ�
     public float rotationAngle = 45f; // ��ʼ���ӽǶ�
 
+    // How much higher the whole view stands than the framing the numbers here were tuned for,
+    // in world units: three creatures (a creature model is 2.4 tall). It lifts the opening
+    // view, the top zoom (maxHeight) and the conversation framing alike, each at its old
+    // angle, so the camera backs off rather than tipping over. minHeight is not lifted: the
+    // wheel still closes in as far as before. 0 gives the old camera.
+    public float heightLift = 7.2f;
+
+    // The highest the camera goes: maxHeight, lifted.
+    private float TopHeight { get { return maxHeight + heightLift; } }
+
     // Look-down angle at minHeight (fully zoomed in). Must stay clear of 0: a level camera
     // is aimed at the horizon, so the ground point it frames sits height / tan(pitch) away
     // -- which runs off to infinity as the pitch flattens. Zooming in then reads as the
@@ -191,10 +201,14 @@ public class MainCamera : MonoBehaviour
         // camera horizontally across the map toward the top of the view (the camera's
         // ground-forward direction) -- NOT world-up, NOT the camera's local axes -- so
         // the cursor lands lower on screen, clear of a top dialog.
-        Vector3 position = groundFocus - forward * (FollowDistanceTiles * WorldUnitsPerTile);
+        // heightLift raises it along the same line of sight, and the slide grows with the
+        // distance so the cursor still lands on the same spot of the screen.
+        float baseDistance = FollowDistanceTiles * WorldUnitsPerTile;
+        float distance = baseDistance + heightLift / Mathf.Sin(FollowPitchAngle * Mathf.Deg2Rad);
+        Vector3 position = groundFocus - forward * distance;
 
         Vector3 mapForward = new Vector3(forward.x, 0f, forward.z).normalized;
-        position += mapForward * (cameraUpTiles * WorldUnitsPerTile);
+        position += mapForward * (cameraUpTiles * WorldUnitsPerTile * distance / baseDistance);
 
         return position;
     }
@@ -453,7 +467,7 @@ public class MainCamera : MonoBehaviour
         zoomToTopElapsed += Time.deltaTime;
 
         float t = Mathf.Clamp01(zoomToTopElapsed / ZoomToTopDuration);
-        float target = Mathf.Lerp(zoomToTopStartHeight, maxHeight, Mathf.SmoothStep(0f, 1f, t));
+        float target = Mathf.Lerp(zoomToTopStartHeight, TopHeight, Mathf.SmoothStep(0f, 1f, t));
 
         if (t >= 1f)
         {
@@ -632,7 +646,7 @@ public class MainCamera : MonoBehaviour
     {
         if (Mathf.Abs(transform.position.y - lastAppliedHeight) > 0.001f)
         {
-            zoomHeight = Mathf.Clamp(transform.position.y, minHeight, maxHeight);
+            zoomHeight = Mathf.Clamp(transform.position.y, minHeight, TopHeight);
             pitchOffset = 0f;
             lastAppliedHeight = transform.position.y;
         }
@@ -679,7 +693,7 @@ public class MainCamera : MonoBehaviour
         }
 
         Vector3 targetVelocity = Vector3.zero;
-        float heightFactor = Mathf.InverseLerp(minHeight, maxHeight, transform.position.y);
+        float heightFactor = Mathf.InverseLerp(minHeight, TopHeight, transform.position.y);
 
         // ��ȡ���λ��
         Vector3 mousePos = Input.mousePosition;
@@ -811,7 +825,7 @@ public class MainCamera : MonoBehaviour
             zoomVelocity = Mathf.Lerp(zoomVelocity, 0, Time.deltaTime * zoomDeceleration);
         }
         float oldZoomHeight = zoomHeight;
-        zoomHeight = Mathf.Clamp(zoomHeight - zoomVelocity, minHeight, maxHeight);
+        zoomHeight = Mathf.Clamp(zoomHeight - zoomVelocity, minHeight, TopHeight);
 
         // The pitch the zoom level gives, plus the player's tilt, up to straight down.
         float basePitch = GetPitchForHeight(zoomHeight);
@@ -870,7 +884,8 @@ public class MainCamera : MonoBehaviour
 
     // ---- Height -> pitch ----
     // From WideViewMinPitch to TailStartPitch, the pitch is chosen so the screen keeps
-    // showing about 13 tiles across (on 16:9): a camera that tilts up without backing off
+    // showing the same width -- about 13 tiles across on 16:9, about 21 with heightLift at
+    // three creatures: a camera that tilts up without backing off
     // would sit closer and closer to the ground in front of it. Below that the camera is
     // free to close in, the way zooming in is meant to; above it the last stretch to
     // straight down is spread evenly over the remaining height (up to maxHeight), so the
@@ -901,7 +916,7 @@ public class MainCamera : MonoBehaviour
         {
             return (Mathf.Asin(height / k) - a) * Mathf.Rad2Deg;
         }
-        return Mathf.Lerp(TailStartPitch, rotationAngle, Mathf.InverseLerp(tailStartHeight, maxHeight, height));
+        return Mathf.Lerp(TailStartPitch, rotationAngle, Mathf.InverseLerp(tailStartHeight, TopHeight, height));
     }
 
     /// <summary>The camera height at which GetPitchForHeight gives this pitch.</summary>
@@ -917,7 +932,7 @@ public class MainCamera : MonoBehaviour
         {
             return k * Mathf.Sin(pitch * Mathf.Deg2Rad + a);
         }
-        return Mathf.Lerp(tailStartHeight, maxHeight, Mathf.InverseLerp(TailStartPitch, rotationAngle, pitch));
+        return Mathf.Lerp(tailStartHeight, TopHeight, Mathf.InverseLerp(TailStartPitch, rotationAngle, pitch));
     }
 
     // k: the height a pitch of 90 - a would sit at (h = k sin(pitch + a)); a: how far below
@@ -927,7 +942,10 @@ public class MainCamera : MonoBehaviour
     {
         float fov = cam != null ? cam.fieldOfView : 60f;
         a = Mathf.Atan(WideViewRefY * Mathf.Tan(fov * 0.5f * Mathf.Deg2Rad));
-        k = WideViewDepth / Mathf.Cos(a);
+
+        // The lift goes in here, sized so the opening view (DefaultPitch) rises by exactly
+        // heightLift; the rest of the wide stretch rises in proportion.
+        k = WideViewDepth / Mathf.Cos(a) + heightLift / Mathf.Sin(DefaultPitch * Mathf.Deg2Rad + a);
         wideStartHeight = k * Mathf.Sin(WideViewMinPitch * Mathf.Deg2Rad + a);
         tailStartHeight = k * Mathf.Sin(TailStartPitch * Mathf.Deg2Rad + a);
     }

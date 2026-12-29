@@ -14,12 +14,17 @@ using WindingTale.UI.Audio;
 ///   返回游戏          -- closes the menu (white with a blue edge)
 ///   关闭音乐 / 开启音乐 -- flips UserSettings.IsMusicOn; the label says what a click will do
 ///   关闭音效 / 开启音效 -- flips UserSettings.IsSoundOn, the same way
+///   关闭自动存盘 / 开启自动存盘 -- flips UserSettings.IsAutoSaveOn (a save at every turn start)
+///   分辨率 720p | 1080p -- the ResolutionToggle; Left / Right pick a side, Enter / Space flips it
 ///   返回首页          -- hands over to the scene's own way back to the title
 ///   退出游戏          -- quits the application (red label)
 ///
 /// Every button but the first is the game's button blue (FreeFieldSkipBar.Blue) with a white
 /// label, all labels centred. Mouse clicks work on all of it; the keyboard has Up / Down to
 /// pick, Enter / Space to press, and Esc / Backspace for 返回游戏.
+///
+/// 返回首页 and 退出游戏 ask first: a 确认 / 取消 question takes the menu's place, Left / Right
+/// (or Up / Down) pick the answer, and Esc / Backspace is 取消, back to the menu.
 ///
 /// While the menu is up the game is paused (Time.timeScale 0) and <see cref="IsCapturingInput"/>
 /// is true -- also on the frame it closes, so the key that closed it reaches nothing behind it.
@@ -53,6 +58,17 @@ public class GameSettingsMenu : MonoBehaviour
     private const float BorderWidth = 3f;
     private const float FontSize = 22f;
 
+    // The question asked before leaving: its line, over two buttons side by side.
+    private const float QuestionHeight = 50f;
+    private const float AnswerButtonWidth = 130f;
+
+    // The resolution row: its caption on the left, the switch on the right.
+    private const float ResolutionCaptionWidth = 62f;
+    private const float ResolutionCaptionFontSize = 18f;
+    private const float ResolutionToggleWidth = 140f;
+    private const float ResolutionToggleHeight = 30f;
+    private const float ResolutionToggleFontSize = 15f;
+
     private static readonly Color Blue = new Color(0.16f, 0.36f, 0.85f, 1f);
     private static readonly Color PanelColor = new Color(0.04f, 0.07f, 0.18f, 0.92f);
     private static readonly Color DimColor = new Color(0f, 0f, 0f, 0.45f);
@@ -64,8 +80,15 @@ public class GameSettingsMenu : MonoBehaviour
     private const string MusicOffText = "关闭音乐";
     private const string SoundOnText = "开启音效";
     private const string SoundOffText = "关闭音效";
+    private const string AutoSaveOnText = "开启自动存盘";
+    private const string AutoSaveOffText = "关闭自动存盘";
+    private const string ResolutionText = "分辨率";
     private const string ReturnToTitleText = "返回首页";
     private const string ExitGameText = "退出游戏";
+    private const string ReturnToTitleQuestion = "确认返回首页吗？";
+    private const string ExitGameQuestion = "确认退出游戏吗？";
+    private const string ConfirmText = "确认";
+    private const string CancelText = "取消";
 
     /// <summary>The menu that is up right now, or null.</summary>
     private static GameSettingsMenu openMenu = null;
@@ -96,6 +119,7 @@ public class GameSettingsMenu : MonoBehaviour
         public Image Highlight;
         public TextMeshProUGUI Label;
         public Action OnPress;
+        public float Width;
     }
 
     private Action onReturnToTitle = null;
@@ -108,6 +132,18 @@ public class GameSettingsMenu : MonoBehaviour
     private readonly List<MenuButton> buttons = new List<MenuButton>();
     private MenuButton musicButton = null;
     private MenuButton soundButton = null;
+    private MenuButton autoSaveButton = null;
+    private MenuButton resolutionButton = null;
+    private ResolutionToggle resolutionToggle = null;
+
+    private GameObject menuPanel = null;
+    private GameObject confirmPanel = null;
+    private TextMeshProUGUI questionLabel = null;
+
+    /// <summary>The question's two buttons: 确认, 取消.</summary>
+    private readonly List<MenuButton> answers = new List<MenuButton>();
+    private int selectedAnswer = 0;
+    private int confirmFrame = -1;
 
     private int selectedIndex = 0;
     private int openedFrame = -1;
@@ -182,24 +218,19 @@ public class GameSettingsMenu : MonoBehaviour
         dim.color = DimColor;
         dim.raycastTarget = true;
 
-        string[] labels = { ReturnToGameText, MusicOffText, SoundOffText, ReturnToTitleText, ExitGameText };
+        string[] labels = { ReturnToGameText, MusicOffText, SoundOffText, AutoSaveOffText, ResolutionText, ReturnToTitleText, ExitGameText };
         int count = labels.Length;
         float panelHeight = PanelPadding * 2f + count * ButtonHeight + (count - 1) * ButtonSpacing;
 
-        RectTransform panel = NewChild(menuRoot.transform, "Panel", typeof(Image));
-        panel.anchorMin = panel.anchorMax = panel.pivot = new Vector2(0.5f, 0.5f);
-        panel.sizeDelta = new Vector2(ButtonWidth + PanelPadding * 2f, panelHeight);
-        panel.GetComponent<Image>().color = PanelColor;
-
-        // A thin blue frame round the panel.
-        Outline outline = panel.gameObject.AddComponent<Outline>();
-        outline.effectColor = Blue;
-        outline.effectDistance = new Vector2(2f, 2f);
+        RectTransform panel = AddPanel("Panel", new Vector2(ButtonWidth + PanelPadding * 2f, panelHeight));
+        menuPanel = panel.gameObject;
 
         for (int i = 0; i < count; i++)
         {
             float y = panelHeight / 2f - PanelPadding - ButtonHeight / 2f - i * (ButtonHeight + ButtonSpacing);
-            MenuButton button = AddButton(panel, labels[i], y, font, i);
+            int index = i;
+            MenuButton button = AddButton(panel, labels[i], new Vector2(0f, y), ButtonWidth, font,
+                () => Press(index), () => Select(index));
             buttons.Add(button);
         }
 
@@ -215,13 +246,69 @@ public class GameSettingsMenu : MonoBehaviour
         StyleButton(soundButton, Blue, Blue, Color.white);
         soundButton.OnPress = ToggleSound;
 
-        StyleButton(buttons[3], Blue, Blue, Color.white);
-        buttons[3].OnPress = ReturnToTitle;
+        autoSaveButton = buttons[3];
+        StyleButton(autoSaveButton, Blue, Blue, Color.white);
+        autoSaveButton.OnPress = ToggleAutoSave;
 
-        StyleButton(buttons[4], Blue, Blue, ExitTextColor);
-        buttons[4].OnPress = ExitGame;
+        resolutionButton = buttons[4];
+        StyleButton(resolutionButton, Blue, Blue, Color.white);
+        AddResolutionToggle(resolutionButton);
+        resolutionButton.OnPress = resolutionToggle.Flip;
+
+        StyleButton(buttons[5], Blue, Blue, Color.white);
+        buttons[5].OnPress = () => Ask(ReturnToTitleQuestion, ReturnToTitle);
+
+        StyleButton(buttons[6], Blue, Blue, ExitTextColor);
+        buttons[6].OnPress = () => Ask(ExitGameQuestion, ExitGame);
+
+        BuildConfirmPanel(font);
 
         menuRoot.SetActive(false);
+    }
+
+    /// <summary>A dark panel in the middle of the screen with a thin blue frame round it.</summary>
+    private RectTransform AddPanel(string name, Vector2 size)
+    {
+        RectTransform panel = NewChild(menuRoot.transform, name, typeof(Image));
+        panel.anchorMin = panel.anchorMax = panel.pivot = new Vector2(0.5f, 0.5f);
+        panel.sizeDelta = size;
+        panel.GetComponent<Image>().color = PanelColor;
+
+        Outline outline = panel.gameObject.AddComponent<Outline>();
+        outline.effectColor = Blue;
+        outline.effectDistance = new Vector2(2f, 2f);
+        return panel;
+    }
+
+    /// <summary>The question that stands in for the menu before leaving: a line, 确认 and 取消.</summary>
+    private void BuildConfirmPanel(TMP_FontAsset font)
+    {
+        float width = AnswerButtonWidth * 2f + ButtonSpacing + PanelPadding * 2f;
+        float height = PanelPadding * 2f + QuestionHeight + ButtonSpacing + ButtonHeight;
+        RectTransform panel = AddPanel("ConfirmPanel", new Vector2(width, height));
+        confirmPanel = panel.gameObject;
+
+        RectTransform question = NewChild(panel, "Question", typeof(TextMeshProUGUI));
+        question.anchorMin = question.anchorMax = question.pivot = new Vector2(0.5f, 1f);
+        question.anchoredPosition = new Vector2(0f, -PanelPadding);
+        question.sizeDelta = new Vector2(width - PanelPadding * 2f, QuestionHeight);
+        questionLabel = question.GetComponent<TextMeshProUGUI>();
+        StyleLabel(questionLabel, string.Empty, font);
+        questionLabel.color = Color.white;
+
+        string[] labels = { ConfirmText, CancelText };
+        float y = -height / 2f + PanelPadding + ButtonHeight / 2f;
+        float offset = (AnswerButtonWidth + ButtonSpacing) / 2f;
+        for (int i = 0; i < labels.Length; i++)
+        {
+            int index = i;
+            MenuButton answer = AddButton(panel, labels[i], new Vector2(i == 0 ? -offset : offset, y),
+                AnswerButtonWidth, font, () => Answer(index), () => SelectAnswer(index));
+            StyleButton(answer, Blue, Blue, Color.white);
+            answers.Add(answer);
+        }
+
+        confirmPanel.SetActive(false);
     }
 
     private void BuildGear()
@@ -262,13 +349,14 @@ public class GameSettingsMenu : MonoBehaviour
         gearButton = gear.gameObject;
     }
 
-    private MenuButton AddButton(RectTransform panel, string text, float y, TMP_FontAsset font, int index)
+    private MenuButton AddButton(RectTransform panel, string text, Vector2 position, float width,
+        TMP_FontAsset font, Action onClick, Action onHover)
     {
         // The yellow selection frame, just larger than the button, behind it.
-        RectTransform root = NewChild(panel, "Button" + index, typeof(Image));
+        RectTransform root = NewChild(panel, "Button " + text, typeof(Image));
         root.anchorMin = root.anchorMax = root.pivot = new Vector2(0.5f, 0.5f);
-        root.anchoredPosition = new Vector2(0f, y);
-        root.sizeDelta = new Vector2(ButtonWidth, ButtonHeight);
+        root.anchoredPosition = position;
+        root.sizeDelta = new Vector2(width, ButtonHeight);
         Image highlight = root.GetComponent<Image>();
         highlight.color = HighlightColor;
         highlight.raycastTarget = false;
@@ -285,6 +373,33 @@ public class GameSettingsMenu : MonoBehaviour
         RectTransform labelRect = NewChild(edge, "Label", typeof(TextMeshProUGUI));
         Stretch(labelRect);
         TextMeshProUGUI label = labelRect.GetComponent<TextMeshProUGUI>();
+        StyleLabel(label, text, font);
+
+        MenuButton menuButton = new MenuButton()
+        {
+            Root = root.gameObject, Highlight = highlight, Label = label, Width = width
+        };
+
+        Button button = edge.gameObject.AddComponent<Button>();
+        button.targetGraphic = face.GetComponent<Image>();
+        ColorBlock colors = button.colors;
+        colors.highlightedColor = new Color(0.9f, 0.9f, 0.9f, 1f);
+        colors.pressedColor = new Color(0.7f, 0.7f, 0.7f, 1f);
+        button.colors = colors;
+        DisableNavigation(button);
+        button.onClick.AddListener(() => onClick());
+
+        // The mouse picks the button it is over, so the keyboard carries on from there.
+        EventTrigger trigger = edge.gameObject.AddComponent<EventTrigger>();
+        EventTrigger.Entry enter = new EventTrigger.Entry() { eventID = EventTriggerType.PointerEnter };
+        enter.callback.AddListener(_ => onHover());
+        trigger.triggers.Add(enter);
+
+        return menuButton;
+    }
+
+    private static void StyleLabel(TextMeshProUGUI label, string text, TMP_FontAsset font)
+    {
         if (font != null)
         {
             label.font = font;
@@ -296,25 +411,26 @@ public class GameSettingsMenu : MonoBehaviour
         label.textWrappingMode = TextWrappingModes.NoWrap;
         label.overflowMode = TextOverflowModes.Overflow;
         label.raycastTarget = false;
+    }
 
-        MenuButton menuButton = new MenuButton() { Root = root.gameObject, Highlight = highlight, Label = label };
+    /// <summary>Moves the row's caption over to the left and puts the 720p | 1080p switch on its right.</summary>
+    private void AddResolutionToggle(MenuButton button)
+    {
+        float inset = (ButtonHeight - ResolutionToggleHeight) * 0.5f;
 
-        Button button = edge.gameObject.AddComponent<Button>();
-        button.targetGraphic = face.GetComponent<Image>();
-        ColorBlock colors = button.colors;
-        colors.highlightedColor = new Color(0.9f, 0.9f, 0.9f, 1f);
-        colors.pressedColor = new Color(0.7f, 0.7f, 0.7f, 1f);
-        button.colors = colors;
-        DisableNavigation(button);
-        button.onClick.AddListener(() => Press(index));
+        RectTransform caption = button.Label.rectTransform;
+        caption.anchorMin = Vector2.zero;
+        caption.anchorMax = new Vector2(0f, 1f);
+        caption.pivot = new Vector2(0f, 0.5f);
+        caption.anchoredPosition = new Vector2(inset, 0f);
+        caption.sizeDelta = new Vector2(ResolutionCaptionWidth, 0f);
+        button.Label.fontSize = ResolutionCaptionFontSize;
 
-        // The mouse picks the button it is over, so the keyboard carries on from there.
-        EventTrigger trigger = edge.gameObject.AddComponent<EventTrigger>();
-        EventTrigger.Entry enter = new EventTrigger.Entry() { eventID = EventTriggerType.PointerEnter };
-        enter.callback.AddListener(_ => Select(index));
-        trigger.triggers.Add(enter);
-
-        return menuButton;
+        resolutionToggle = ResolutionToggle.Create(caption.parent,
+            new Vector2(ResolutionToggleWidth, ResolutionToggleHeight), ResolutionToggleFontSize);
+        RectTransform toggle = (RectTransform)resolutionToggle.transform;
+        toggle.anchorMin = toggle.anchorMax = toggle.pivot = new Vector2(1f, 0.5f);
+        toggle.anchoredPosition = new Vector2(-inset, 0f);
     }
 
     private static void StyleButton(MenuButton button, Color face, Color edge, Color text)
@@ -369,8 +485,10 @@ public class GameSettingsMenu : MonoBehaviour
 
         SoundEffects.Play(SoundEffect.DialogConfirm);
 
-        RefreshAudioLabels();
+        RefreshToggleLabels();
         Select(0);
+        menuPanel.SetActive(true);
+        confirmPanel.SetActive(false);
         menuRoot.SetActive(true);
         openMenu = this;
         openedFrame = Time.frameCount;
@@ -427,7 +545,7 @@ public class GameSettingsMenu : MonoBehaviour
 
     private void Press(int index)
     {
-        if (!IsOpen || leaving || index < 0 || index >= buttons.Count)
+        if (!IsOpen || leaving || IsAsking || index < 0 || index >= buttons.Count)
         {
             return;
         }
@@ -447,7 +565,7 @@ public class GameSettingsMenu : MonoBehaviour
     private void ToggleMusic()
     {
         UserSettingsManager.SetMusicOn(!UserSettingsManager.Current.IsMusicOn);
-        RefreshAudioLabels();
+        RefreshToggleLabels();
         onAudioChanged?.Invoke();
     }
 
@@ -459,16 +577,61 @@ public class GameSettingsMenu : MonoBehaviour
         {
             SoundEffects.Play(SoundEffect.DialogConfirm);
         }
-        RefreshAudioLabels();
+        RefreshToggleLabels();
         onAudioChanged?.Invoke();
     }
 
+    private void ToggleAutoSave()
+    {
+        UserSettingsManager.SetAutoSaveOn(!UserSettingsManager.Current.IsAutoSaveOn);
+        RefreshToggleLabels();
+    }
+
     /// <summary>Each toggle's label says what a click will do: 关闭 while on, 开启 while off.</summary>
-    private void RefreshAudioLabels()
+    private void RefreshToggleLabels()
     {
         UserSettings settings = UserSettingsManager.Current;
         musicButton.Label.text = settings.IsMusicOn ? MusicOffText : MusicOnText;
         soundButton.Label.text = settings.IsSoundOn ? SoundOffText : SoundOnText;
+        autoSaveButton.Label.text = settings.IsAutoSaveOn ? AutoSaveOffText : AutoSaveOnText;
+    }
+
+    /// <summary>Whether the 确认 / 取消 question is up in the menu's place.</summary>
+    private bool IsAsking
+    {
+        get { return confirmPanel.activeSelf; }
+    }
+
+    private Action onConfirmed = null;
+
+    /// <summary>Puts a question up in the menu's place; 确认 runs <paramref name="onConfirmed"/>.</summary>
+    private void Ask(string question, Action onConfirmed)
+    {
+        this.onConfirmed = onConfirmed;
+        questionLabel.text = question;
+        confirmFrame = Time.frameCount;
+        SelectAnswer(0);
+        menuPanel.SetActive(false);
+        confirmPanel.SetActive(true);
+    }
+
+    private void Answer(int index)
+    {
+        if (!IsOpen || leaving || !IsAsking)
+        {
+            return;
+        }
+
+        if (index == 0)
+        {
+            SoundEffects.Play(SoundEffect.DialogConfirm);
+            onConfirmed?.Invoke();
+            return;
+        }
+
+        SoundEffects.Play(SoundEffect.DialogCancel);
+        confirmPanel.SetActive(false);
+        menuPanel.SetActive(true);
     }
 
     /// <summary>
@@ -497,6 +660,12 @@ public class GameSettingsMenu : MonoBehaviour
     {
         leaving = true;
         ReleasePause();
+        QuitApplication();
+    }
+
+    /// <summary>Closes the application, or stops play mode in the editor.</summary>
+    public static void QuitApplication()
+    {
 #if UNITY_EDITOR
         UnityEditor.EditorApplication.isPlaying = false;
 #else
@@ -511,12 +680,47 @@ public class GameSettingsMenu : MonoBehaviour
     private void Select(int index)
     {
         selectedIndex = Mathf.Clamp(index, 0, buttons.Count - 1);
-        for (int i = 0; i < buttons.Count; i++)
+        Highlight(buttons, selectedIndex);
+    }
+
+    private void SelectAnswer(int index)
+    {
+        selectedAnswer = index;
+        Highlight(answers, index);
+    }
+
+    private static void Highlight(List<MenuButton> group, int selected)
+    {
+        for (int i = 0; i < group.Count; i++)
         {
-            buttons[i].Highlight.enabled = i == selectedIndex;
-            buttons[i].Root.GetComponent<RectTransform>().sizeDelta = i == selectedIndex
-                ? new Vector2(ButtonWidth + 8f, ButtonHeight + 8f)
-                : new Vector2(ButtonWidth, ButtonHeight);
+            float grow = i == selected ? 8f : 0f;
+            group[i].Highlight.enabled = i == selected;
+            group[i].Root.GetComponent<RectTransform>().sizeDelta =
+                new Vector2(group[i].Width + grow, ButtonHeight + grow);
+        }
+    }
+
+    /// <summary>The question's keys. The one that asked it must not also answer it.</summary>
+    private void HandleQuestionKeys()
+    {
+        if (Time.frameCount == confirmFrame)
+        {
+            return;
+        }
+
+        if (Input.GetKeyDown(KeyCode.LeftArrow) || Input.GetKeyDown(KeyCode.RightArrow)
+            || Input.GetKeyDown(KeyCode.UpArrow) || Input.GetKeyDown(KeyCode.DownArrow))
+        {
+            SelectAnswer(1 - selectedAnswer);
+            SoundEffects.Play(SoundEffect.DialogCursorMove);
+        }
+        else if (Input.GetKeyDown(KeyCode.Return) || Input.GetKeyDown(KeyCode.KeypadEnter) || Input.GetKeyDown(KeyCode.Space))
+        {
+            Answer(selectedAnswer);
+        }
+        else if (Input.GetKeyDown(KeyCode.Escape) || Input.GetKeyDown(KeyCode.Backspace))
+        {
+            Answer(1);
         }
     }
 
@@ -524,6 +728,12 @@ public class GameSettingsMenu : MonoBehaviour
     {
         if (!IsOpen || leaving || Time.frameCount == openedFrame)
         {
+            return;
+        }
+
+        if (IsAsking)
+        {
+            HandleQuestionKeys();
             return;
         }
 
@@ -535,6 +745,12 @@ public class GameSettingsMenu : MonoBehaviour
         else if (Input.GetKeyDown(KeyCode.DownArrow))
         {
             Select((selectedIndex + 1) % buttons.Count);
+            SoundEffects.Play(SoundEffect.DialogCursorMove);
+        }
+        else if (buttons[selectedIndex] == resolutionButton
+            && (Input.GetKeyDown(KeyCode.LeftArrow) || Input.GetKeyDown(KeyCode.RightArrow)))
+        {
+            resolutionToggle.Choose(Input.GetKeyDown(KeyCode.RightArrow));
             SoundEffects.Play(SoundEffect.DialogCursorMove);
         }
         else if (Input.GetKeyDown(KeyCode.Return) || Input.GetKeyDown(KeyCode.KeypadEnter) || Input.GetKeyDown(KeyCode.Space))

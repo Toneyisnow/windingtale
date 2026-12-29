@@ -37,5 +37,11 @@ namespace WindingTale.Core.Files
         /// effect, footsteps and spell hit sounds.
         /// </summary>
         public bool IsSoundOn { get; set; } = true;
+
+        /// <summary>
+        /// Whether the battle saves itself to the battlefield save slot at the start of every
+        /// player turn (the settings menu's 自动存盘 toggle).
+        /// </summary>
+        public bool IsAutoSaveOn { get; set; } = true;
     }
 }

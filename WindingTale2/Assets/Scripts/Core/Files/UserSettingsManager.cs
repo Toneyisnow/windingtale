@@ -76,7 +76,7 @@ namespace WindingTale.Core.Files
         public static void ApplyResolution()
         {
             UserSettings settings = Current;
-            FullScreenMode mode = settings.IsFullScreen
+            FullScreenMode mode = settings.IsFullScreen || !FitsInWindow(settings.ScreenWidth, settings.ScreenHeight)
                 ? FullScreenMode.FullScreenWindow
                 : FullScreenMode.Windowed;
 
@@ -104,6 +104,36 @@ namespace WindingTale.Core.Files
         }
 
         /// <summary>
+        /// Whether a window of that size, with its title bar, fits on the monitor. A 1080-line
+        /// window on a 1080-line monitor does not: its title bar or its bottom edge (where the
+        /// dialogs are) would be off the screen, so such a size is shown full screen instead.
+        /// </summary>
+        private static bool FitsInWindow(int width, int height)
+        {
+            // Unknown monitor size (0): leave the window alone.
+            int monitorWidth = Display.main.systemWidth;
+            int monitorHeight = Display.main.systemHeight;
+            return monitorWidth <= 0 || monitorHeight <= 0 || (width <= monitorWidth && height < monitorHeight);
+        }
+
+        private const int SmallWidth = 1280;
+        private const int SmallHeight = 720;
+        private const int LargeWidth = 1920;
+        private const int LargeHeight = 1080;
+
+        /// <summary>Whether 1080p is the chosen resolution; anything smaller counts as 720p.</summary>
+        public static bool IsLargeResolution
+        {
+            get { return Current.ScreenHeight >= LargeHeight; }
+        }
+
+        /// <summary>Switches between 1080p and 720p, applies it live, and persists it.</summary>
+        public static void SetLargeResolution(bool isLarge)
+        {
+            SetResolution(isLarge ? LargeWidth : SmallWidth, isLarge ? LargeHeight : SmallHeight, Current.IsFullScreen);
+        }
+
+        /// <summary>
         /// Raised after the music or sound toggle changes, so players already sounding
         /// (the music track, walking loops) can mute or unmute at once.
         /// </summary>
@@ -123,6 +153,13 @@ namespace WindingTale.Core.Files
             Current.IsSoundOn = isOn;
             Save();
             AudioSettingsChanged?.Invoke();
+        }
+
+        /// <summary>Records the save-every-turn toggle and persists it; the next turn start reads it.</summary>
+        public static void SetAutoSaveOn(bool isOn)
+        {
+            Current.IsAutoSaveOn = isOn;
+            Save();
         }
 
         /// <summary>

@@ -80,6 +80,11 @@ namespace WindingTale.Scenes.TitleScene
             FindFirstObjectByType<BackgroundMusic>().PlayMusic();
 
             InitButtons();
+
+            // 720p | 1080p in the top-right corner; not while a dialog is up or on the way out.
+            // Full screen adds an x that closes the game, under the same rule.
+            System.Func<bool> canPress = () => !leaving && recordDialog == null && confirmDialog == null;
+            TitleCloseButton.Create(ResolutionToggle.CreateOnTitle(canPress), canPress);
         }
 
         /// <summary>
@@ -310,7 +315,7 @@ namespace WindingTale.Scenes.TitleScene
             // handover the shop and the field scene use.
             GlobalVariables.Set(VillageScene.RecordVariableName, record);
 
-            FindFirstObjectByType<SceneTransition>().LoadScene(QuickVillageScene.VillageSceneNameFor(record.ChapterId));
+            FindFirstObjectByType<SceneTransition>().LoadScene(QuickVillageScene.VillageSceneNameForLoad(record.ChapterId));
             FindFirstObjectByType<BackgroundMusic>().StopMusic();
         }
 

@@ -7,6 +7,7 @@ using UnityEngine.Localization;
 using UnityEngine.SceneManagement;
 using WindingTale.Core.Objects;
 using WindingTale.UI.Dialogs;
+using WindingTale.UI.Utils;
 
 namespace WindingTale.Scenes.GameFieldScene
 {
@@ -59,6 +60,12 @@ namespace WindingTale.Scenes.GameFieldScene
 
         private GameSettingsMenu settingsMenu = null;
 
+        /// <summary>How much larger the field draws the creature info dialog than its prefab size.</summary>
+        private const float CreatureDialogScale = 1.3f;
+
+        // The creature info dialog, once it has been shown; a smaller share of the screen at 1080p.
+        private GameObject creatureDialog = null;
+
         // Update is called once per frame
         void Update()
         {
@@ -66,6 +73,12 @@ namespace WindingTale.Scenes.GameFieldScene
             if (settingsMenu != null && !settingsMenu.IsOpen)
             {
                 settingsMenu.SetGearVisible(SceneManager.sceneCount == 1);
+            }
+
+            // The resolution can be switched while the creature dialog is up.
+            if (creatureDialog != null && creatureDialog.activeSelf)
+            {
+                creatureDialog.transform.localScale = Vector3.one * CreatureDialogScale * BattleDialogScale.Current;
             }
         }
 
@@ -97,6 +110,8 @@ namespace WindingTale.Scenes.GameFieldScene
         public void ShowCreatureDialog(FDCreature creature, CreatureInfoType infoType, Action<int> onSelected)
         {
             dialog = this.transform.Find("CreatureInfoDialog").gameObject;
+            creatureDialog = dialog;
+            creatureDialog.transform.localScale = Vector3.one * CreatureDialogScale * BattleDialogScale.Current;
             dialog.SetActive(true);
             CreatureInfoDialog sDialog = dialog.GetComponent<CreatureInfoDialog>();
 

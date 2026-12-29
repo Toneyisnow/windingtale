@@ -1723,7 +1723,7 @@ public class ShoppingScene : MonoBehaviour
 
         leaving = true;
         GlobalVariables.Set(RecordVariableName, loaded);
-        SceneManager.LoadScene(QuickVillageScene.VillageSceneNameFor(loaded.ChapterId), LoadSceneMode.Single);
+        SceneManager.LoadScene(QuickVillageScene.VillageSceneNameForLoad(loaded.ChapterId), LoadSceneMode.Single);
     }
 
     /// <summary>The bar's Quit: "确认退出吗？" over the home dialog; the answer lands in OnQuitConfirmed.</summary>
